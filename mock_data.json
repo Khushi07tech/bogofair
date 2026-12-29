@@ -1,0 +1,106 @@
+{
+  "cases": [
+    {
+      "id": "CASE-1",
+      "title": "Haveli Grill — OFF-104",
+      "customer_claim": "Haveli Grill refused my 20% offer on BILL-882 even though my bill was Rs 4,200.",
+      "merchant_reply": "Customer ordered outside the promotional window.",
+      "offer": {
+        "offer_id": "OFF-104",
+        "merchant": "Haveli Grill",
+        "discount_pct": 20,
+        "min_spend": 3000,
+        "valid_days": ["Thu", "Fri", "Sat"],
+        "expires": "2026-12-31",
+        "excluded_items": ["brunch buffet"]
+      },
+      "bill": {
+        "bill_id": "BILL-882",
+        "offer_id": "OFF-104",
+        "total": 4200,
+        "date": "2026-12-26",
+        "items": ["karahi", "naan", "drinks"],
+        "masked_card": "XXXX-4910"
+      },
+      "past_cases": [
+        {
+          "case_id": "CASE-19",
+          "merchant": "Haveli Grill",
+          "bill_id": "BILL-512",
+          "summary": "Rejected — excluded brunch buffet",
+          "fraud_flag": false
+        }
+      ],
+      "twist": {
+        "label": "Inject Twist: Sunday Date (2026-12-27)",
+        "new_date": "2026-12-27",
+        "note": "Updated POS receipt timestamp shows BILL-882 was settled on Sunday 2026-12-27 at 00:18 AM."
+      }
+    },
+    {
+      "id": "CASE-2",
+      "title": "Below Min Spend — OFF-108",
+      "customer_claim": "Café Chaye refused my 15% discount on BILL-905.",
+      "merchant_reply": "The bill did not meet the minimum spend requirement.",
+      "offer": {
+        "offer_id": "OFF-108",
+        "merchant": "Café Chaye",
+        "discount_pct": 15,
+        "min_spend": 3000,
+        "valid_days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "expires": "2026-12-31",
+        "excluded_items": ["specialty cake"]
+      },
+      "bill": {
+        "bill_id": "BILL-905",
+        "offer_id": "OFF-108",
+        "total": 2100,
+        "date": "2026-12-28",
+        "items": ["chai", "paratha", "fries"],
+        "masked_card": "XXXX-2204"
+      },
+      "past_cases": [],
+      "twist": {
+        "label": "Inject Twist: Add Missing Item (Rs 3,300)",
+        "new_total": 3300,
+        "note": "Customer submitted a second combined table receipt bringing total to Rs 3,300."
+      }
+    },
+    {
+      "id": "CASE-3",
+      "title": "High-Value / Conflict — OFF-112",
+      "customer_claim": "Royal Banquets refused 25% off on a Rs 18,000 family dinner.",
+      "merchant_reply": "We have no record of this offer being presented before billing.",
+      "offer": {
+        "offer_id": "OFF-112",
+        "merchant": "Royal Banquets",
+        "discount_pct": 25,
+        "min_spend": 5000,
+        "valid_days": ["Fri", "Sat", "Sun"],
+        "expires": "2026-12-31",
+        "excluded_items": ["catering package"]
+      },
+      "bill": {
+        "bill_id": "BILL-991",
+        "offer_id": "OFF-112",
+        "total": 18000,
+        "date": "2026-12-26",
+        "items": ["family platter", "drinks"],
+        "masked_card": "XXXX-7731"
+      },
+      "past_cases": [
+        {
+          "case_id": "CASE-44",
+          "merchant": "Royal Banquets",
+          "bill_id": "BILL-991",
+          "summary": "Prior duplicate inquiry opened on same bill ID",
+          "fraud_flag": true
+        }
+      ],
+      "twist": {
+        "label": "Inject Twist: Merchant Confirms Receipt",
+        "note": "Merchant submitted signed slip confirming offer was shown; duplicate flag was a cashier typo."
+      }
+    }
+  ]
+}

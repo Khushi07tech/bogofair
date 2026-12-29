@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BogoFair — Offer Dispute Agent</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #253047;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #1e293b; color: var(--accent); border: 1px solid var(--border); }
+    select, input, button { border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); padding: 9px 12px; font-size: 14px; }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button.primary { background: var(--accent); color: #04121f; border: none; }
+    button.warn { background: #78350f; color: #fde68a; border-color: #b45309; }
+    button.ok { background: #14532d; color: #bbf7d0; border-color: #16a34a; }
+    button.danger { background: #7f1d1d; color: #fecaca; border-color: #dc2626; }
+    .grid { display: grid; grid-template-columns: 42% 58%; gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    h2 { margin: 0 0 10px; font-size: 15px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+    .quote { border-left: 3px solid var(--border); padding-left: 10px; margin: 8px 0; color: #d1d5db; font-size: 14px; }
+    .check-item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 8px; background: #0f172a; margin-bottom: 8px; border: 1px solid var(--border); font-size: 13px; }
+    .pass { color: var(--ok); font-weight: 700; }
+    .fail { color: var(--bad); font-weight: 700; }
+    .verdict { font-size: 18px; font-weight: 700; margin: 6px 0; }
+    .diff-box { background: #1c1917; border: 1px solid #b45309; border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 13px; color: #fde68a; }
+    .bar-bg { background: #1f2937; border-radius: 999px; height: 8px; overflow: hidden; margin: 6px 0 10px; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 13px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #0f172a; padding: 10px; border-radius: 8px; font-size: 12px; color: #cbd5e1; margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <strong style="font-size:20px;">BogoFair</strong>
+      <span class="badge">Category 3 · Offer Dispute Agent</span>
+    </div>
+    <div class="row">
+      <select id="caseSelect"></select>
+      <span id="statusPill" class="badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Left Column -->
+    <div>
+      <div class="card">
+        <h2>Dispute Summary</h2>
+        <div class="muted">Customer Claim</div>
+        <div id="claimText" class="quote"></div>
+        <div class="muted" style="margin-top:10px;">Merchant Reply</div>
+        <div id="merchantText" class="quote"></div>
+      </div>
+
+      <div class="card">
+        <h2>Source Records</h2>
+        <div class="muted">Offer Rules</div>
+        <pre id="offerJson"></pre>
+        <div class="muted" style="margin-top:10px;">Bill Record</div>
+        <pre id="billJson"></pre>
+        <div class="muted" style="margin-top:10px;">Past Cases</div>
+        <pre id="pastJson"></pre>
+      </div>
+
+      <div class="card">
+        <h2>Agent Controls</h2>
+        <button id="runBtn" class="primary" style="width:100%; margin-bottom:10px;">Run Agent Check</button>
+        <button id="twistBtn" class="warn" style="width:100%; margin-bottom:10px;"></button>
+        <div class="muted" style="margin-bottom:6px;">Or test custom new evidence:</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="customDate" type="date" style="flex:1;" />
+          <input id="customTotal" type="number" placeholder="New Total (Rs)" style="flex:1;" />
+        </div>
+        <button id="customBtn" style="width:100%;">Re-evaluate with Custom Evidence</button>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div>
+      <div class="card">
+        <h2>Step-by-Step Agent Trace</h2>
+        <div id="checksContainer" class="muted">Click "Run Agent Check" to inspect offer rules, bill details, and past cases.</div>
+      </div>
+
+      <div class="card">
+        <h2>Recommended Decision</h2>
+        <div id="verdictLabel" class="verdict">—</div>
+        <div class="muted">Confidence: <span id="confidenceVal">0</span>%</div>
+        <div class="bar-bg"><div id="confidenceBar" class="bar-fill" style="width:0%"></div></div>
+        <div id="aiSummary" style="font-size:14px; line-height:1.5; color:#d1d5db;"></div>
+        <div id="diffBox" class="diff-box" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Human-in-the-Loop Approval Gate</h2>
+        <p class="muted" style="margin-top:0;">No dispute decision is finalized until a human reviewer clicks below.</p>
+        <div class="row">
+          <button id="approveBtn" class="ok" style="flex:1;" disabled>Approve Recommendation</button>
+          <button id="escalateBtn" class="danger" style="flex:1;" disabled>Escalate to Support Lead</button>
+        </div>
+        <pre id="auditLog" style="margin-top:12px;">Awaiting agent check...</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CASES = {{ cases | tojson }};
+  let currentCase = CASES[0];
+  let lastResult = null;
+
+  const caseSelect = document.getElementById("caseSelect");
+  CASES.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = c.title;
+    caseSelect.appendChild(opt);
+  });
+
+  function renderCase() {
+    lastResult = null;
+    document.getElementById("claimText").textContent = currentCase.customer_claim;
+    document.getElementById("merchantText").textContent = currentCase.merchant_reply;
+    document.getElementById("offerJson").textContent = JSON.stringify(currentCase.offer, null, 2);
+    document.getElementById("billJson").textContent = JSON.stringify(currentCase.bill, null, 2);
+    document.getElementById("pastJson").textContent = JSON.stringify(currentCase.past_cases, null, 2);
+    document.getElementById("twistBtn").textContent = currentCase.twist.label;
+    document.getElementById("customDate").value = currentCase.bill.date;
+    document.getElementById("customTotal").value = currentCase.bill.total;
+    document.getElementById("checksContainer").innerHTML = '<span class="muted">Click "Run Agent Check" to evaluate this case.</span>';
+    document.getElementById("verdictLabel").textContent = "—";
+    document.getElementById("confidenceVal").textContent = "0";
+    document.getElementById("confidenceBar").style.width = "0%";
+    document.getElementById("aiSummary").textContent = "";
+    document.getElementById("diffBox").style.display = "none";
+    document.getElementById("approveBtn").disabled = true;
+    document.getElementById("escalateBtn").disabled = true;
+    document.getElementById("statusPill").textContent = "Ready";
+    document.getElementById("auditLog").textContent = "Awaiting agent check...";
+  }
+
+  async function evaluateCase(override = null) {
+    const res = await fetch("/api/evaluate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        case_id: currentCase.id,
+        override,
+        previous: lastResult
+      })
+    });
+    const data = await res.json();
+    const r = data.result;
+    lastResult = r;
+
+    document.getElementById("billJson").textContent = JSON.stringify(r.bill, null, 2);
+    const checksDiv = document.getElementById("checksContainer");
+    checksDiv.innerHTML = "";
+    r.checks.forEach((c, idx) => {
+      const div = document.createElement("div");
+      div.className = "check-item";
+      div.innerHTML = `<div><strong>Step ${idx + 1}: ${c.rule}</strong><div class="muted">${c.detail}</div></div><div class="${c.passed ? "pass" : "fail"}">${c.passed ? "PASS" : "FAIL"}</div>`;
+      checksDiv.appendChild(div);
+    });
+
+    document.getElementById("verdictLabel").textContent = r.verdict_label;
+    document.getElementById("confidenceVal").textContent = r.confidence;
+    document.getElementById("confidenceBar").style.width = r.confidence + "%";
+    document.getElementById("aiSummary").textContent = r.ai_summary;
+
+    const diffBox = document.getElementById("diffBox");
+    if (data.diff && data.diff.length > 0) {
+      diffBox.style.display = "block";
+      diffBox.innerHTML = "<strong>Decision Re-evaluated (What Changed):</strong><br/>" + data.diff.map(d => "• " + d).join("<br/>");
+      document.getElementById("statusPill").textContent = "Decision Updated";
+    } else {
+      diffBox.style.display = "none";
+      document.getElementById("statusPill").textContent = "Awaiting Human Approval";
+    }
+
+    document.getElementById("approveBtn").disabled = false;
+    document.getElementById("escalateBtn").disabled = false;
+    document.getElementById("auditLog").textContent = `[${data.timestamp}] Check complete. Waiting for human decision.`;
+  }
+
+  async function logDecision(action) {
+    const res = await fetch("/api/approve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        case_id: currentCase.id,
+        action,
+        verdict_label: lastResult ? lastResult.verdict_label : ""
+      })
+    });
+    const data = await res.json();
+    document.getElementById("statusPill").textContent = "Resolved";
+    document.getElementById("auditLog").textContent = data.message;
+  }
+
+  caseSelect.addEventListener("change", () => {
+    currentCase = CASES.find(c => c.id === caseSelect.value);
+    renderCase();
+  });
+  document.getElementById("runBtn").addEventListener("click", () => evaluateCase(null));
+  document.getElementById("twistBtn").addEventListener("click", () => {
+    const t = currentCase.twist;
+    evaluateCase({ date: t.new_date || null, total: t.new_total || null, note: t.note });
+  });
+  document.getElementById("customBtn").addEventListener("click", () => {
+    evaluateCase({
+      date: document.getElementById("customDate").value || null,
+      total: Number(document.getElementById("customTotal").value) || null,
+      note: "Custom evidence submitted by reviewer."
+    });
+  });
+  document.getElementById("approveBtn").addEventListener("click", () => logDecision("Approve Recommendation"));
+  document.getElementById("escalateBtn").addEventListener("click", () => logDecision("Escalate to Support Lead"));
+
+  renderCase();
+</script>
+</body>
+</html>
