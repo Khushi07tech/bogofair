@@ -125,7 +125,7 @@ def _generate_ai_summary(case, bill, checks, verdict_label, reason, evidence_not
             os.environ.get("GOOGLE_CLOUD_PROJECT")
             or os.environ.get("PROJECT")
         )
-        model_name = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        model_name = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 
         prompt = (
             "You are BogoFair, an Offer Dispute Agent. In 2-3 concise sentences, explain the dispute verdict "
