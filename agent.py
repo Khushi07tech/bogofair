@@ -116,7 +116,17 @@ def _generate_ai_summary(case, bill, checks, verdict_label, reason, evidence_not
     try:
         from google import genai
 
-        client = genai.Client(vertexai=True)
+        location = (
+            os.environ.get("GOOGLE_CLOUD_LOCATION")
+            or os.environ.get("LOCATION")
+            or "us-central1"
+        )
+        project = (
+            os.environ.get("GOOGLE_CLOUD_PROJECT")
+            or os.environ.get("PROJECT")
+        )
+        model_name = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+
         prompt = (
             "You are BogoFair, an Offer Dispute Agent. In 2-3 concise sentences, explain the dispute verdict "
             "citing the exact Offer ID and Bill ID. Do not invent facts.\n\n"
@@ -129,14 +139,19 @@ def _generate_ai_summary(case, bill, checks, verdict_label, reason, evidence_not
             f"Verdict: {verdict_label}\n"
             f"Reason: {reason}"
         )
+
+        client = genai.Client(
+            vertexai=True,
+            project=project,
+            location=location,
+        )
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=model_name,
             contents=prompt,
         )
-        return resp.text.strip()
+        return (resp.text or "").strip() or f"{verdict_label}. {reason}"
     except Exception as exc:
         return f"[Fallback summary — LLM unavailable: {exc}] {verdict_label}. {reason}"
-
 
 def build_diff(before: dict, after: dict) -> list[str]:
     changes = []
